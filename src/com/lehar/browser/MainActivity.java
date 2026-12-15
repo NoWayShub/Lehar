@@ -1779,7 +1779,7 @@ public class MainActivity extends Activity {
                 g.addView(menuRow("Add to Reading List", Icon.LIST, new Action() { public void run() {
                     bookmark(Store.READ, t);
                 } }));
-            g.addView(menuRow(darkWeb() ? "Dark Websites: On" : "Dark Websites: Off", Icon.MOON, new Action() { public void run() {
+            g.addView(menuRow(darkWeb() ? "Dark Websites: On" : "Dark Websites: Off", Icon.PAGE, new Action() { public void run() {
                 setDarkWeb(!darkWeb());
                 toast(darkWeb() ? "Websites will be dark" : "Websites use their own colours");
             } }));
@@ -1790,6 +1790,7 @@ public class MainActivity extends Activity {
             LinearLayout g = group();
             g.addView(menuRow("Library", Icon.BOOK, new Action() { public void run() { showLibrary(); } }));
             g.addView(menuRow("Downloads", Icon.SAVE, new Action() { public void run() { showDownloads(); } }));
+            g.addView(menuRow("Theme: " + THEMES[store.cfg.getInt("theme", 0)], Icon.MOON, new Action() { public void run() { chooseTheme(); } }));
             g.addView(menuRow("Settings", Icon.GEAR, new Action() { public void run() { showSettings(); } }));
             spaced(box, g);
             if (!closed.isEmpty() || tabs.size() > 1) {
@@ -1984,7 +1985,8 @@ public class MainActivity extends Activity {
     private void present(View box) {
         closeSheet();
         final FrameLayout scrim = new FrameLayout(this);
-        scrim.setBackgroundColor(0x40000000);
+        scrim.setBackground(new android.graphics.drawable.ColorDrawable(0xFF000000));
+        dim(scrim, 0, 0);
         Glass.Backdrop behind = content;
         for (FrameLayout s : new FrameLayout[]{overview, shelf, library, prefs})
             if (s.getVisibility() == View.VISIBLE) behind = (Glass.Backdrop) s.getChildAt(0);
@@ -2007,8 +2009,7 @@ public class MainActivity extends Activity {
             content.whole = true;
             redrawGlass();
         } }, 450);
-        scrim.setAlpha(0);
-        scrim.animate().alpha(1).setDuration(180).start();
+        dim(scrim, 64, 180);
         panel.setTranslationY(dp(420));
         panel.animate().translationY(0).setInterpolator(Spring.SOFT).setDuration(480).start();
     }
@@ -2073,18 +2074,16 @@ public class MainActivity extends Activity {
                 float dy = e.getRawY() - base;
                 float ty = dy > 0 ? dy : dy * 0.15f;
                 panel.setTranslationY(ty);
-                scrim.setAlpha(Math.max(0.15f, 1 - Math.max(0, ty) / (panel.getHeight() * 1.4f)));
+                dim(scrim, Math.round(64 * Math.max(0.15f, 1 - Math.max(0, ty) / (panel.getHeight() * 1.4f))), 0);
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
                 dragging = false;
                 boolean away = a == MotionEvent.ACTION_UP
                         && (panel.getTranslationY() > panel.getHeight() * 0.28f || speed > 1100);
                 if (away) {
-                    panel.animate().translationY(panel.getHeight() + dp(40)).setDuration(190)
-                            .setInterpolator(new android.view.animation.AccelerateInterpolator()).start();
                     closeSheet();
                 } else {
                     panel.animate().translationY(0).setInterpolator(Spring.SOFT).setDuration(320).start();
-                    scrim.animate().alpha(1).setDuration(200).start();
+                    dim(scrim, 64, 200);
                 }
             }
             return true;
@@ -2094,6 +2093,7 @@ public class MainActivity extends Activity {
     private void closeSheet() {
         final View v = sheetView;
         if (v == null) return;
+        final View pane = sheetPane;
         sheetView = null;
         sheetPane = null;
         Runnable dismissed = sheetDismiss;
@@ -2101,9 +2101,29 @@ public class MainActivity extends Activity {
         if (dismissed != null) dismissed.run();
         content.whole = false;
         v.setOnClickListener(null);
-        v.animate().alpha(0).setDuration(160).withEndAction(new Runnable() {
-            public void run() { root.removeView(v); }
-        }).start();
+        dim(v, 0, 200);
+        // the sheet itself stays solid and slides away; only the dimming behind it fades
+        if (pane == null) { root.removeView(v); return; }
+        pane.animate().cancel();
+        pane.animate().translationY(pane.getHeight() + dp(40)).setDuration(210)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(new Runnable() { public void run() { root.removeView(v); } }).start();
+    }
+
+    /** Sets the darkness behind a sheet, straight away or over a few milliseconds. */
+    private void dim(View scrim, int to, int ms) {
+        final android.graphics.drawable.Drawable d = scrim.getBackground();
+        if (d == null) return;
+        Object running = scrim.getTag();
+        if (running instanceof android.animation.ValueAnimator) ((android.animation.ValueAnimator) running).cancel();
+        if (ms <= 0) { d.setAlpha(to); return; }
+        android.animation.ValueAnimator a = android.animation.ValueAnimator.ofInt(d.getAlpha(), to);
+        a.setDuration(ms);
+        a.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator x) { d.setAlpha((Integer) x.getAnimatedValue()); }
+        });
+        scrim.setTag(a);
+        a.start();
     }
 
     private void share(String url) {
@@ -2676,6 +2696,25 @@ public class MainActivity extends Activity {
         refresh();
     }
 
+    private static final String[] THEMES = {"Dark", "Light", "System"};
+
+    /** Dark, Light or System for the whole app. Rebuilds the screen; tabs are restored. */
+    private void chooseTheme() {
+        if (privateMode()) { toast("Change the theme from a normal tab"); return; }
+        final int now = store.cfg.getInt("theme", 0);
+        List<String> n = new ArrayList<String>();
+        List<Action> a = new ArrayList<Action>();
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            add(n, a, (k == now ? "\u2713 " : "") + THEMES[k], new Action() { public void run() {
+                if (k == now) return;
+                store.cfg.edit().putInt("theme", k).commit();
+                recreate();
+            } });
+        }
+        sheet("App Theme", n, a);
+    }
+
     private void drawSettings() {
         final android.content.SharedPreferences c = store.cfg;
         LinearLayout body = column();
@@ -2683,21 +2722,7 @@ public class MainActivity extends Activity {
 
         LinearLayout g = section(body, "General");
         final int theme = c.getInt("theme", 0);
-        value(g, "Appearance", new String[]{"Dark", "Light", "System"}[theme], new Action() { public void run() {
-            if (privateMode()) { toast("Change the theme from a normal tab"); return; }
-            List<String> n = new ArrayList<String>();
-            List<Action> a = new ArrayList<Action>();
-            String[] names = {"Dark", "Light", "System"};
-            for (int i = 0; i < 3; i++) {
-                final int k = i;
-                add(n, a, (k == theme ? "\u2713 " : "") + names[k], new Action() { public void run() {
-                    if (k == theme) return;
-                    c.edit().putInt("theme", k).commit();
-                    recreate();
-                } });
-            }
-            sheet("Appearance", n, a);
-        } });
+        value(g, "Appearance (whole app)", THEMES[theme], new Action() { public void run() { chooseTheme(); } });
         final int engine = c.getInt("engine", 0);
         value(g, "Search Engine", ENGINES[engine], new Action() { public void run() {
             List<String> n = new ArrayList<String>();
