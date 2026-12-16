@@ -42,13 +42,6 @@ public class D {
         ok(Arrays.equals(Files.readAllBytes(part.toPath()), data), "bytes differ after resume");
         ok(f.run(part, job), "already complete (416)");
         System.out.println("download pause/resume/redirect OK (paused at " + half + ")");
-        Set<String> hosts = new HashSet<String>(Files.readAllLines(new File("assets/hosts.txt").toPath()));
-        for (String h : new String[]{"google.com", "www.youtube.com", "m.youtube.com", "open.spotify.com", "i.scdn.co",
-                "rr3---sn-abc.googlevideo.com", "i.ytimg.com", "github.com", "en.wikipedia.org", "www.district.in"})
-            ok(!Url.listed(hosts, h) && !Url.isAd(h), "wrongly blocked " + h);
-        ok(Url.listed(hosts, "ad.doubleclick.net"), "doubleclick not blocked");
-        ok(Url.isAdPath("m.youtube.com", "/api/stats/ads") && !Url.isAdPath("m.youtube.com", "/watch"), "path rule");
-        System.out.println("block list OK (" + hosts.size() + " domains)");
         s.stop(0);
     }
 }

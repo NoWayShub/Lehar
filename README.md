@@ -6,12 +6,12 @@
 
 **A fast, light Android browser with a liquid glass look inspired by iOS Safari.**
 
-[![Download](https://img.shields.io/badge/download-v1.20-0A84FF?style=for-the-badge)](https://github.com/NoWayShub/Lehar/blob/main/apk/Lehar-v1.20.apk)
+[![Download](https://img.shields.io/badge/download-v1.21-0A84FF?style=for-the-badge)](https://github.com/NoWayShub/Lehar/blob/main/apk/Lehar-v1.21.apk)
 [![License: MIT](https://img.shields.io/github/license/NoWayShub/Lehar?style=for-the-badge&color=34C759)](LICENSE)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#install)
-[![APK size](https://img.shields.io/badge/APK-under%201%20MB-FF9F0A?style=for-the-badge)](https://github.com/NoWayShub/Lehar/blob/main/apk/Lehar-v1.20.apk)
+[![APK size](https://img.shields.io/badge/APK-under%201%20MB-FF9F0A?style=for-the-badge)](https://github.com/NoWayShub/Lehar/blob/main/apk/Lehar-v1.21.apk)
 
-[Download](https://github.com/NoWayShub/Lehar/blob/main/apk/Lehar-v1.20.apk) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Versions](docs/VERSIONS.md) &nbsp;·&nbsp; [Build](#build-it-yourself)
+[Download](https://github.com/NoWayShub/Lehar/blob/main/apk/Lehar-v1.21.apk) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Versions](docs/VERSIONS.md) &nbsp;·&nbsp; [Privacy](docs/PRIVACY.md) &nbsp;·&nbsp; [Build](#build-it-yourself)
 
 </div>
 
@@ -36,14 +36,15 @@ Lehar is a native Android browser written in plain Java. It runs pages on the Ch
 - Find in page, desktop site, text size, read aloud, translate, save as PDF, offline pages
 
 **Control**
-- Built-in ad and tracker blocking (about 87,000 domains) plus scripts for in-page ads, with a per-site pause
+- Asks before a site opens another tab or sends you to another site by itself, with an "always allow" per site
+- Tips for blocking more ads (Lehar uses the system WebView, which cannot run extensions)
 - Download manager with pause, resume, retry and delete
 - Site permission prompts, pop-up blocking, clear data, bookmark export and import
 - Dark mode for websites that have none
 
 ## Install
 
-1. On your phone, open [`apk/Lehar-v1.20.apk`](apk/Lehar-v1.20.apk) and tap **Download** (older builds are in the [`apk`](apk) folder, notes in [VERSIONS](docs/VERSIONS.md))
+1. On your phone, open [`apk/Lehar-v1.21.apk`](apk/Lehar-v1.21.apk) and tap **Download** (older builds are in the [`apk`](apk) folder, notes in [VERSIONS](docs/VERSIONS.md))
 2. Allow installs from your browser or file manager when Android asks
 3. If Play Protect warns, choose **More details, Install anyway**. The app is new and not from the Play Store
 
@@ -51,10 +52,10 @@ Needs Android 8.0 or newer. The full glass effect needs Android 13 or newer; And
 
 ## Build it yourself
 
-No Gradle or AndroidX. You need `aapt`, `dalvik-exchange`, `zipalign`, `apksigner` and `android-sdk-platform-23` (on Debian or Ubuntu: `apt install aapt dalvik-exchange zipalign apksigner android-sdk-platform-23`).
+No Gradle or AndroidX. You need `aapt`, `dalvik-exchange`, `zipalign` and `apksigner` (on Debian or Ubuntu: `apt install aapt dalvik-exchange zipalign apksigner`) and an `android.jar` for API 33, for example from [Sable/android-platforms](https://github.com/Sable/android-platforms). Point `ANDROID_JAR` at it.
 
 ```sh
-sh build.sh        # writes out/Lehar.apk
+ANDROID_JAR=/path/to/android-33.jar sh build.sh   # writes out/Lehar.apk
 ```
 
 The signing key is not in this repo. The first build creates a new one, so a build from here will not update an APK signed with a different key.
@@ -63,7 +64,7 @@ The signing key is not in this repo. The first build creates a new one, so a bui
 
 - Lehar is an independent project. It is not made by or affiliated with Apple. Safari is a trademark of Apple Inc.
 - Pages are rendered by the system WebView, so behaviour on a site can differ from Chrome.
-- The bundled blocklist is `assets/hosts.txt`. Check its terms before redistributing it separately.
+- Lehar has no ad blocker of its own. See [PRIVACY](docs/PRIVACY.md) for what data leaves the phone.
 - This is an early build and has been tested mainly on a few phones. Bug reports are welcome in Issues.
 
 ## License

@@ -2,6 +2,7 @@
 
 Every APK is in the [`apk`](../apk) folder. Sources for versions before 1.20 were not kept separately; the code here is v1.20.
 
+- **v1.21** — Built-in ad blocker removed. Asks before a site opens another tab or redirects you; Block More Ads tips; privacy policy screen on first run; crash reports can be shared from Settings; targets Android 16 (API 36); code split into smaller files.
 - **v1.20** — Sheets stay solid while dragging, and the theme can be changed from the menu.
 - **v1.19** — Light, Dark or System theme for the whole app, and swipe down to dismiss any popup sheet.
 - **v1.18** — Faster lens release and Dark Websites mode.

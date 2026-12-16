@@ -70,6 +70,12 @@ public final class DownloadService extends Service {
         return b.build();
     }
 
+    /** Android 15 limits a data-sync service to about six hours; stop cleanly instead of being killed. */
+    public void onTimeout(int startId, int fgsType) {
+        stopForeground(true);
+        stopSelf();
+    }
+
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(1, note());
         handler.removeCallbacks(tick);
