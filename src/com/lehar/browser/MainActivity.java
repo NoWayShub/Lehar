@@ -101,13 +101,13 @@ public class MainActivity extends Activity {
     Tab cur;
     Store store;
     boolean dark, editing, collapsed, crashedLastTime;
-    int bg, card, text, sub, accent, field, rule, press, fillc, headc, pic;
+    int bg, card, text, sub, accent, field, rule, press, fillc, headc, pic, screenBg;
 
     FrameLayout root, webHolder, dock;
     Glass.Backdrop content;
     Glass pill, backGlass, tabsGlass, cancelGlass, miniGlass, findGlass;
     View sheetView;
-    Glass sheetPane;
+    View sheetPane;
     boolean frosted;
     ScrollView start;
     LinearLayout row, findBar;
@@ -144,9 +144,7 @@ public class MainActivity extends Activity {
     void drawDownloads() { downloadsScreen.drawDownloads(); }
     TextView chip(String name, Action a) { return downloadsScreen.chip(name, a); }
 
-    final NewsFeed newsFeed = new NewsFeed(this);
 
-    void drawNews() { newsFeed.drawNews(); }
 
     final LibraryScreen libraryScreen = new LibraryScreen(this);
 
@@ -188,15 +186,16 @@ public class MainActivity extends Activity {
         recordCrashes();
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        bg = dark ? 0xFF000000 : 0xFFF2F2F7;
-        card = dark ? 0xFF161618 : 0xFFFFFFFF;
+        bg = dark ? 0xFF1E1E20 : 0xFFF2F2F7;
+        card = dark ? 0xFF2C2C2E : 0xFFFFFFFF;
+        screenBg = bg;
         rule = dark ? 0x1FFFFFFF : 0x1F000000;
         press = dark ? 0x26FFFFFF : 0x14000000;
         fillc = dark ? 0x2EFFFFFF : 0x12000000;
         headc = dark ? 0xFFBBBBC0 : 0xFF6C6C70;
-        pic = dark ? 0xFF232326 : 0xFFE5E5EA;
+        pic = dark ? 0xFF2C2C2E : 0xFFE5E5EA;
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg));
-        field = dark ? 0xFF1C1C1E : 0xFFE5E5EA;
+        field = dark ? 0xFF2C2C2E : 0xFFE5E5EA;
         text = dark ? Color.WHITE : 0xFF111111;
         sub = 0xFF8E8E93;
         accent = dark ? 0xFF0A84FF : 0xFF007AFF;
@@ -1418,27 +1417,59 @@ public class MainActivity extends Activity {
 
     void drawOverview() {
         cards = column();
-        cards.setPadding(dp(10), dp(68), dp(10), dp(90));
+        cards.setPadding(dp(10), dp(66), dp(10), dp(110));
         tabCount = null;
         fillCards();
+        screenBg = dark ? 0xFF262833 : 0xFFE9EAF0;
         Glass.Backdrop back = fillScreen(overview, cards);
-        tabCount = header(overview, back, tabs.size() + (tabs.size() == 1 ? " Tab" : " Tabs"));
+
+        // a round menu button at the top
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.END);
+        mp.setMargins(0, dp(10), dp(14), 0);
+        overview.addView(circle(back, Icon.DOTS, "Tab actions", new Action() { public void run() { tabActions(); } }), mp);
 
         LinearLayout foot = new LinearLayout(this);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        foot.setPadding(dp(14), dp(8), dp(14), dp(12));
+        foot.setClipChildren(false);
+        foot.setPadding(dp(14), dp(4), dp(14), dp(8));
         foot.addView(circle(back, Icon.PLUS, "New tab", new Action() { public void run() {
             hideOverview(); newTab(null, false);
         } }), size(52, 52));
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(52), 1);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, LiquidTabs.height(getResources().getDisplayMetrics().density), 1);
         pp.setMargins(dp(8), 0, dp(8), 0);
-        foot.addView(glassButton(back, privateMode() ? "Close Private" : "+ Private tab", new Action() { public void run() {
-            hideOverview();
-            if (privateMode()) exitPrivate();
-            else openPrivate(null);
-        } }), pp);
-        foot.addView(glassButton(back, "Done", new Action() { public void run() { dismissOverview(); } }), size(84, 52));
+        foot.setClipToPadding(false);
+        foot.addView(new LiquidTabs(this, new String[]{"Private", "Tabs"}, new int[]{Icon.PRIVATE, Icon.TABS},
+                privateMode() ? 0 : 1, content.on, dark, screenBg, new LiquidTabs.Picked() {
+            public void at(int n) {
+                if (overview.getVisibility() != View.VISIBLE) return;
+                if (n == 0 && !privateMode()) { hideOverview(); openPrivate(null); }
+                else if (n == 1 && privateMode()) { hideOverview(); exitPrivate(); }
+            }
+        }), pp);
+        Icon tick = new Icon(this, Icon.CHECK, Color.WHITE);
+        GradientDrawable blue = new GradientDrawable();
+        blue.setShape(GradientDrawable.OVAL);
+        blue.setColor(accent);
+        tick.setBackground(blue);
+        tick.setElevation(dp(2));
+        tick.setContentDescription("Done");
+        click(tick, new Action() { public void run() { dismissOverview(); } });
+        foot.addView(tick, size(52, 52));
         overview.addView(foot, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        screenBg = bg;
+    }
+
+    void tabActions() {
+        List<String> n = new ArrayList<String>();
+        List<Action> a = new ArrayList<Action>();
+        if (!closed.isEmpty()) add(n, a, "Reopen Closed Tab", new Action() { public void run() {
+            String[] c = closed.remove(closed.size() - 1);
+            hideOverview();
+            newTab(c[0], false);
+        } });
+        if (tabs.size() > 1) add(n, a, "Close All Tabs", new Action() { public void run() { closeAll(); } });
+        add(n, a, "Done", new Action() { public void run() { dismissOverview(); } });
+        sheet("Tabs", n, a);
     }
 
     // ---------------------------------------------------------------- full screens
@@ -1455,14 +1486,14 @@ public class MainActivity extends Activity {
     Glass.Backdrop fillScreen(FrameLayout screen, View body) {
         int y = 0;
         final Glass.Backdrop back = new Glass.Backdrop(this);
-        back.color = bg;
+        back.color = screenBg;
         back.on = content.on;
         back.direct = true;
         ScrollView sv = new ScrollView(this);
         sv.addView(body);
         // A child view, not a background, so the glass can see it too.
         View wall = new View(this);
-        wall.setBackgroundColor(bg);
+        wall.setBackgroundColor(screenBg);
         back.addView(wall, fill());
         back.addView(sv, fill());
         if (screen.getChildCount() > 0) {
@@ -1584,98 +1615,74 @@ public class MainActivity extends Activity {
     void drawStart() {
         start.removeAllViews();
         LinearLayout page = column();
-        page.setPadding(dp(18), dp(18), dp(18), dp(96));
+        page.setPadding(dp(20), dp(56), dp(20), dp(110));
 
-        tabBar(page, new String[]{"Favourites", "History", "Reading List"},
-                new int[]{Icon.STAR, Icon.CLOCK, Icon.LIST}, section, new LiquidTabs.Picked() {
-            public void at(int n) {
-                section = n;
-                drawStart();
-                start.setAlpha(0.3f);
-                start.animate().alpha(1).setDuration(220).start();
-            }
-        });
-        newsBox = null;
+        TextView heading = label("Favourites", 26, text);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setPadding(dp(2), 0, 0, dp(14));
+        page.addView(heading);
 
         if (cur.priv) {
             TextView note = label("Private browsing: history, cookies and logins are kept apart from normal tabs and erased when you close it.", 13, sub);
-            note.setPadding(dp(4), dp(16), dp(4), 0);
+            note.setPadding(dp(2), 0, dp(2), dp(14));
             page.addView(note);
         }
 
-        final String key = section == 0 ? Store.FAV : section == 1 ? Store.HIST : Store.READ;
-        List<Store.Item> items = store.list(key);
+        List<Store.Item> items = store.list(Store.FAV);
         if (items.isEmpty()) {
-            TextView none = label(section == 0 ? "No favourites yet.\nOpen a site, then use menu > Add to Favourites."
-                    : "Nothing here yet", 14, sub);
+            TextView none = label("No favourites yet.\nOpen a site, then use the page menu > Favourite.", 14, sub);
             none.setGravity(Gravity.CENTER);
             none.setPadding(0, dp(60), 0, 0);
             page.addView(none);
-        } else if (section == 0) {
-            int cols = Math.max(4, getResources().getConfiguration().screenWidthDp / 90);
+        } else {
+            int cols = 4;
+            float widthDp = getResources().getConfiguration().screenWidthDp;
+            tileDp = Math.max(56, Math.min(92, (int) ((widthDp - 40 - 14 * (cols - 1)) / cols)));
             LinearLayout line = null;
             int total = items.size();
             for (int i = 0; i < total; i++) {
                 if (i % cols == 0) {
                     line = new LinearLayout(this);
-                    line.setPadding(0, dp(18), 0, 0);
+                    line.setPadding(0, i == 0 ? 0 : dp(18), 0, 0);
                     page.addView(line);
                 }
                 line.addView(tile(items.get(i)), new LinearLayout.LayoutParams(0, -2, 1));
             }
             for (int i = total % cols; i > 0 && i < cols; i++)
                 line.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        } else {
-            LinearLayout list = column();
-            list.setBackground(round(card, 16));
-            for (int i = 0; i < Math.min(items.size(), 100); i++) {
-                final Store.Item it = items.get(i);
-                TextView t = label(it.title + "\n" + Url.host(it.url), 14, text);
-                t.setMaxLines(2);
-                t.setEllipsize(TextUtils.TruncateAt.END);
-                t.setPadding(dp(16), dp(10), dp(16), dp(10));
-                click(t, new Action() { public void run() { load(it.url); } });
-                removable(t, key, it);
-                list.addView(t);
-            }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(16);
-            page.addView(list, lp);
-        }
-        if (section == 0 && !privateMode() && !cur.priv && store.cfg.getBoolean("news", true)) {
-            newsBox = column();
-            page.addView(newsBox);
-            drawNews();
         }
         start.addView(page);
     }
+
+    int tileDp = 76;
 
     View tile(final Store.Item it) {
         LinearLayout box = column();
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         String h = Url.host(it.url);
+        int radius = Math.round(tileDp * 0.23f);
         Bitmap icon = android.graphics.BitmapFactory.decodeFile(iconFile(it.url).getPath());
-        TextView letter = label((it.title.length() > 0 ? it.title : h + "?").substring(0, 1).toUpperCase(), 24, Color.WHITE);
+        TextView letter = label((it.title.length() > 0 ? it.title : h + "?").substring(0, 1).toUpperCase(), 30, Color.WHITE);
         letter.setGravity(Gravity.CENTER);
         int[] colors = {0xFF007AFF, 0xFFFF3B30, 0xFF34C759, 0xFFFF9500, 0xFFAF52DE, 0xFF5856D6};
-        letter.setBackground(round(colors[(h.hashCode() & 0x7fffffff) % colors.length], 15));
-        if (icon == null) box.addView(letter, size(60, 60));
+        letter.setBackground(round(colors[(h.hashCode() & 0x7fffffff) % colors.length], radius));
+        if (icon == null) box.addView(letter, size(tileDp, tileDp));
         else {
             android.widget.ImageView image = new android.widget.ImageView(this);
             image.setImageBitmap(icon);
             image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-            // Small icons sit on a white tile with a margin; large ones fill it.
-            int pad = icon.getWidth() < 96 ? dp(12) : 0;
+            // Small icons sit on a tile with a margin; large ones fill it.
+            int pad = icon.getWidth() < 96 ? dp(tileDp * 0.2f) : 0;
             image.setPadding(pad, pad, pad, pad);
-            image.setBackground(round(tileColor(icon), 15));
+            image.setBackground(round(tileColor(icon), radius));
             image.setClipToOutline(true);
-            box.addView(image, size(60, 60));
+            box.addView(image, size(tileDp, tileDp));
         }
-        TextView name = label(it.title, 12, text);
+        TextView name = label(it.title, 13, text);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER);
-        name.setPadding(dp(4), dp(6), dp(4), 0);
+        name.setPadding(dp(2), dp(8), dp(2), 0);
         box.addView(name);
         click(box, new Action() { public void run() { load(it.url); } });
         removable(box, Store.FAV, it);
@@ -1703,65 +1710,139 @@ public class MainActivity extends Activity {
         final Tab t = cur;
         final boolean page = t.url != null && t.web != null;
         LinearLayout box = column();
-        box.setPadding(dp(12), dp(14), dp(12), dp(12));
-        TextView head = label(page ? Url.host(t.url) : "Lehar", 13, headc);
-        head.setGravity(Gravity.CENTER);
-        head.setSingleLine(true);
-        head.setPadding(0, 0, 0, dp(12));
-        box.addView(head);
-
-        LinearLayout tiles = new LinearLayout(this);
-        List<View> buttons = new ArrayList<View>();
-        buttons.add(tileButton(Icon.SHARE, "Share", page, new Action() { public void run() { share(t.url); } }));
-        buttons.add(tileButton(Icon.STAR, "Favourite", page && !privateMode(), new Action() { public void run() {
-            bookmark(Store.FAV, t);
-        } }));
-        buttons.add(tileButton(Icon.PLUS, "New Tab", true, new Action() { public void run() { newTab(null, false); } }));
-        buttons.add(privateMode()
-                ? tileButton(Icon.STOP, "Close", true, new Action() { public void run() { exitPrivate(); } })
-                : tileButton(Icon.PRIVATE, "Private", true, new Action() { public void run() { openPrivate(null); } }));
-        for (View v : buttons) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.setMargins(dp(4), 0, dp(4), 0);
-            tiles.addView(v, lp);
-        }
-        box.addView(tiles);
+        box.setPadding(0, dp(6), 0, dp(6));
+        boolean first = true;
 
         if (page) {
-            LinearLayout g = group();
-            g.addView(menuRow("Site Info", Icon.INFO, new Action() { public void run() { siteInfo(); } }));
-            if (t.web.canGoForward())
-                g.addView(menuRow("Forward", Icon.NEXT, new Action() { public void run() { t.web.goForward(); } }));
-            if (!privateMode())
-                g.addView(menuRow("Add to Reading List", Icon.LIST, new Action() { public void run() {
-                    bookmark(Store.READ, t);
-                } }));
-            g.addView(menuRow(darkWeb() ? "Dark Websites: On" : "Dark Websites: Off", Icon.PAGE, new Action() { public void run() {
+            box.addView(popRow("Share", Icon.SHARE, true, new Action() { public void run() { share(t.url); } }));
+            if (!privateMode()) {
+                box.addView(popRow("Add to Favourites", Icon.STAR, true, new Action() { public void run() { bookmark(Store.FAV, t); } }));
+                box.addView(popRow("Add to Reading List", Icon.GLASSES, true, new Action() { public void run() { bookmark(Store.READ, t); } }));
+            }
+            box.addView(popGap());
+            box.addView(popRow("Find on Page", Icon.SEARCH, true, new Action() { public void run() {
+                findGlass.setVisibility(View.VISIBLE);
+                findInput.requestFocus();
+                keyboard(findInput, true);
+            } }));
+            box.addView(popRow(t.desktop ? "Request Mobile Website" : "Request Desktop Website", Icon.DESKTOP, true, new Action() { public void run() {
+                store.flag("desktop", Url.host(t.url), !t.desktop);
+                setDesktop(t, t.web, !t.desktop);
+                t.web.reload();
+            } }));
+            box.addView(popRow(darkWeb() ? "Dark Websites: On" : "Dark Websites: Off", Icon.MOON, true, new Action() { public void run() {
                 setDarkWeb(!darkWeb());
                 toast(darkWeb() ? "Websites will be dark" : "Websites use their own colours");
             } }));
-            g.addView(menuRow("Page Tools", Icon.TOOLS, new Action() { public void run() { pageTools(); } }));
-            spaced(box, g);
+            box.addView(popRow("Hide Toolbar", Icon.HIDEBAR, true, new Action() { public void run() { pinToolbar(); } }));
+            box.addView(popRow("Page Tools", Icon.TOOLS, true, new Action() { public void run() { pageTools(); } }));
+            if (t.web.canGoForward())
+                box.addView(popRow("Forward", Icon.NEXT, true, new Action() { public void run() { t.web.goForward(); } }));
+            box.addView(popRow("Site Info", Icon.INFO, true, new Action() { public void run() { siteInfo(); } }));
+            box.addView(popGap());
         }
+        box.addView(popRow("New Tab", Icon.PLUS, true, new Action() { public void run() { newTab(null, false); } }));
+        if (privateMode()) box.addView(popRow("Close Private Tabs", Icon.STOP, true, new Action() { public void run() { exitPrivate(); } }));
+        else box.addView(popRow("New Private Tab", Icon.PRIVATE, true, new Action() { public void run() { openPrivate(null); } }));
         if (!privateMode()) {
-            LinearLayout g = group();
-            g.addView(menuRow("Library", Icon.BOOK, new Action() { public void run() { showLibrary(); } }));
-            g.addView(menuRow("Downloads", Icon.SAVE, new Action() { public void run() { showDownloads(); } }));
-            g.addView(menuRow("Theme: " + THEMES[store.cfg.getInt("theme", 0)], Icon.MOON, new Action() { public void run() { chooseTheme(); } }));
-            g.addView(menuRow("Settings", Icon.GEAR, new Action() { public void run() { showSettings(); } }));
-            spaced(box, g);
-            if (!closed.isEmpty() || tabs.size() > 1) {
-                LinearLayout h = group();
-                if (!closed.isEmpty()) h.addView(menuRow("Reopen Closed Tab", Icon.REOPEN, new Action() { public void run() {
-                    String[] c = closed.remove(closed.size() - 1);
-                    newTab(c[0], false);
-                } }));
-                if (tabs.size() > 1)
-                    h.addView(menuRow("Close All Tabs", Icon.TRASH, new Action() { public void run() { closeAll(); } }));
-                spaced(box, h);
-            }
+            if (!closed.isEmpty()) box.addView(popRow("Reopen Closed Tab", Icon.REOPEN, true, new Action() { public void run() {
+                String[] c = closed.remove(closed.size() - 1);
+                newTab(c[0], false);
+            } }));
+            if (tabs.size() > 1) box.addView(popRow("Close All Tabs", Icon.TRASH, true, new Action() { public void run() { closeAll(); } }));
+            box.addView(popGap());
+            box.addView(popRow("Library", Icon.BOOK, true, new Action() { public void run() { showLibrary(); } }));
+            box.addView(popRow("Downloads", Icon.SAVE, true, new Action() { public void run() { showDownloads(); } }));
+            box.addView(popRow("Theme: " + THEMES[store.cfg.getInt("theme", 0)], Icon.MOON, true, new Action() { public void run() { chooseTheme(); } }));
+            box.addView(popRow("Settings", Icon.GEAR, true, new Action() { public void run() { showSettings(); } }));
         }
-        present(box);
+        popover(box);
+    }
+
+    /** One line of the floating menu: icon on the left, name beside it. */
+    View popRow(String name, int icon, boolean enabled, final Action act) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(18), 0, dp(14), 0);
+        row.addView(new Icon(this, icon, text), size(30, 30));
+        TextView t = label(name, 17, text);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(dp(14), 0, 0, 0);
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        row.setMinimumHeight(dp(50));
+        if (!enabled) row.setAlpha(0.35f);
+        else {
+            row.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    sheetDismiss = null;
+                    closeSheet();
+                    act.run();
+                }
+            });
+            row.setOnTouchListener(new View.OnTouchListener() {
+                public boolean onTouch(View v, MotionEvent e) {
+                    int a = e.getActionMasked();
+                    if (a == MotionEvent.ACTION_DOWN) v.setBackgroundColor(press);
+                    else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) v.setBackgroundColor(0);
+                    return false;
+                }
+            });
+        }
+        return row;
+    }
+
+    /** The thick divider between groups in the floating menu. */
+    View popGap() {
+        FrameLayout gap = new FrameLayout(this);
+        View line = new View(this);
+        line.setBackgroundColor(dark ? 0x33FFFFFF : 0x1F000000);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, 1, Gravity.CENTER_VERTICAL);
+        lp.setMargins(dp(18), 0, dp(18), 0);
+        gap.addView(line, lp);
+        gap.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(14)));
+        return gap;
+    }
+
+    /** A solid grey card that floats just above the toolbar, growing out of the menu button. */
+    void popover(View box) {
+        closeSheet();
+        final FrameLayout scrim = new FrameLayout(this);
+        scrim.setBackground(new android.graphics.drawable.ColorDrawable(0xFF000000));
+        dim(scrim, 0, 0);
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int screenH = getResources().getDisplayMetrics().heightPixels;
+        int width = Math.min(Math.round(screenW * 0.66f), dp(320));
+        box.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int height = Math.min(box.getMeasuredHeight(), Math.round(screenH * 0.7f));
+        final FrameLayout panel = new FrameLayout(this);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(dark ? 0xFF3A3A3C : 0xFFFFFFFF);
+        shape.setCornerRadius(dp(26));
+        panel.setBackground(shape);
+        panel.setClipToOutline(true);
+        panel.setElevation(dp(14));
+        panel.setClickable(true);
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(box);
+        panel.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, height, Gravity.BOTTOM | Gravity.END);
+        lp.rightMargin = Math.max(dp(12), Math.round(screenW * 0.16f));
+        lp.bottomMargin = dp(80);
+        scrim.addView(panel, lp);
+        click(scrim, new Action() { public void run() { closeSheet(); } });
+        scrim.setOnTouchListener(null);
+        root.addView(scrim, fill());
+        sheetView = scrim;
+        sheetPane = panel;
+        dim(scrim, 38, 160);
+        panel.setPivotX(width * 0.5f);
+        panel.setPivotY(height);
+        panel.setScaleX(0.86f);
+        panel.setScaleY(0.86f);
+        panel.setAlpha(0);
+        panel.animate().scaleX(1).scaleY(1).alpha(1).setInterpolator(Spring.SOFT).setDuration(360).start();
     }
 
     void spaced(LinearLayout box, View v) {
@@ -2582,14 +2663,6 @@ public class MainActivity extends Activity {
         speaker = null;
     }
 
-    // ---------------------------------------------------------------- news
-
-    LinearLayout newsBox;
-    int newsShown = 8;
-    final java.util.Map<Integer, List<News.Story>> news = new java.util.HashMap<Integer, List<News.Story>>();
-    final java.util.Map<Integer, Long> newsTried = new java.util.HashMap<Integer, Long>();
-    final java.util.Set<Integer> newsBusy = new java.util.HashSet<Integer>(), newsFailed = new java.util.HashSet<Integer>();
-    final java.util.concurrent.ExecutorService pictures = java.util.concurrent.Executors.newFixedThreadPool(3);
     final android.util.LruCache<String, Bitmap> photos = new android.util.LruCache<String, Bitmap>(12 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
@@ -2792,10 +2865,12 @@ public class MainActivity extends Activity {
 
     /** Every row of choices in the app is this sliding glass bar. */
     void tabBar(LinearLayout into, String[] names, int[] icons, int selected, LiquidTabs.Picked picked) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1,
-                LiquidTabs.height(getResources().getDisplayMetrics().density));
+        boolean plain = true;
+        for (String n : names) if (n.length() > 0) plain = false;
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, plain ? LiquidTabs.slim(density) : LiquidTabs.height(density));
         into.setClipChildren(false);    // the lens may reach past the ends of the bar
-        into.addView(new LiquidTabs(this, names, icons, selected, content.on, dark, bg, picked), lp);
+        into.addView(new LiquidTabs(this, names, icons, selected, content.on, dark, screenBg, picked), lp);
     }
 
     // ---------------------------------------------------------------- crash report

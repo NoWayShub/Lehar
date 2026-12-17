@@ -27,6 +27,8 @@ final class LiquidTabs extends FrameLayout {
     private static final int BLUE = 0xFF2F9BFF;
     private final int ink;             // text and icons outside the selector
     private final boolean night;
+    private final boolean iconOnly;    // no names: the icon sits in the middle of the cell
+    private final View rim;
 
     private final String[] names;
     private final Icon[] icons;
@@ -51,6 +53,9 @@ final class LiquidTabs extends FrameLayout {
         this.night = night;
         ink = night ? 0xFFFFFFFF : 0xFF1C1C1E;
         this.names = names;
+        boolean none = true;
+        for (String n : names) if (n.length() > 0) none = false;
+        iconOnly = none;
         this.selected = selected;
         this.picked = picked;
         at = trail = selected;
@@ -75,7 +80,7 @@ final class LiquidTabs extends FrameLayout {
         addView(under, new LayoutParams(-1, -1));
         lens = new Glass(c, under, 40, night);
         lens.soft = 0.35f;              // nearly sharp: names stay readable through it
-        lens.zoom = 1.14f;
+        lens.zoom = 1.22f;
         lens.band = 20;                 // bends the rim without swallowing the name in the middle
         lens.bend = 16;
         lens.split = 2.4f;
@@ -83,6 +88,8 @@ final class LiquidTabs extends FrameLayout {
         lens.color(night ? 0x12FFFFFF : 0x10FFFFFF);
         lens.setVisibility(INVISIBLE);
         addView(lens, new LayoutParams(0, 0));
+        rim = new Rim(c);
+        addView(rim, new LayoutParams(-1, -1));
 
         setClipChildren(false);
         setClickable(true);
@@ -93,7 +100,10 @@ final class LiquidTabs extends FrameLayout {
     /** Height to give the view: the bar itself plus room for the lens to swell. */
     static int height(float density) { return Math.round(78 * density); }
 
-    private void describe() { setContentDescription(names[selected] + " tab selected"); }
+    /** The shorter bar used for rows of icons without names. */
+    static int slim(float density) { return Math.round(64 * density); }
+
+    private void describe() { setContentDescription((names[selected].length() > 0 ? names[selected] : "Section " + (selected + 1)) + " selected"); }
 
     private float cell() { return (getWidth() - 8 * unit) / names.length; }
 
@@ -108,7 +118,7 @@ final class LiquidTabs extends FrameLayout {
         float stretch = Math.min(cell * 0.28f, Math.abs(at - trail) * cell * 0.5f);
         float rest = h - 20 * unit;                 // height of the resting selector
         float tall = rest + (h - 2 * unit - rest) * k;
-        float wide = cell + (Math.max(cell * 1.16f, (h - 2 * unit) * 1.3f) - cell) * k + stretch;
+        float wide = cell + (Math.max(cell * 1.3f, (h - 2 * unit) * 1.55f) - cell) * k + stretch;
         float cx = centre(at) + (at > trail ? -stretch : stretch) / 2;
         pill.set(cx - wide / 2, (h - tall) / 2, cx + wide / 2, (h + tall) / 2);
 
@@ -120,6 +130,7 @@ final class LiquidTabs extends FrameLayout {
             lens.invalidate();
         }
         face.invalidate();
+        rim.invalidate();
         under.invalidate();
         if (settling) postOnAnimation(new Runnable() { public void run() { place(); } });
     }
@@ -235,7 +246,7 @@ final class LiquidTabs extends FrameLayout {
             RectF track = new RectF(unit, 7 * unit, w - unit, h - 7 * unit);
             float round = track.height() / 2;
             // the same clear pane and lit rim as the toolbar; its shade never changes
-            fill.setColor(night ? 0x14FFFFFF : 0x0F000000);
+            fill.setColor(night ? 0xB32C2C2E : 0xB3DCDCE1);
             c.drawRoundRect(track, round, round, fill);
             line.setShader(new LinearGradient(track.left, track.top, track.left + track.width() * 0.35f, track.bottom,
                     night ? new int[]{0x70FFFFFF, 0x14FFFFFF, 0x70FFFFFF} : new int[]{0x38000000, 0x0C000000, 0x38000000}, null, Shader.TileMode.CLAMP));
@@ -244,11 +255,11 @@ final class LiquidTabs extends FrameLayout {
 
             // the resting selector gives way to the glass as it lifts
             float r = pill.height() / 2;
-            int shade = real ? Math.round(0x30 * (1 - k)) : 0x30;
-            fill.setColor(night ? shade << 24 | 0xFFFFFF : (shade * 2 / 3) << 24);
+            int shade = real ? Math.round(0xFF * (1 - k)) : 0xFF;
+            fill.setColor(night ? shade << 24 : shade << 24 | 0xFFFFFF);
             c.drawRoundRect(pill, r, r, fill);
 
-            // white outside the selector, blue inside it, split exactly at its edge
+            // the selector is dark (white in the light theme); the icons keep one colour
             shape.reset();
             shape.addRoundRect(pill, r, r, Path.Direction.CW);
             c.save();
@@ -257,7 +268,7 @@ final class LiquidTabs extends FrameLayout {
             c.restore();
             c.save();
             c.clipPath(shape);
-            contents(c, BLUE, true);
+            contents(c, ink, true);
             c.restore();
         }
 
@@ -270,14 +281,46 @@ final class LiquidTabs extends FrameLayout {
                 float x = centre(i);
                 icons[i].tone(colour);
                 c.save();
-                c.translate(x - icons[i].getWidth() / 2f, middle - 9 * unit - icons[i].getHeight() / 2f);
+                c.translate(x - icons[i].getWidth() / 2f, (iconOnly ? middle : middle - 9 * unit) - icons[i].getHeight() / 2f);
                 icons[i].draw(c);
                 c.restore();
+                if (iconOnly) continue;
                 float need = word.measureText(names[i]);
                 if (need > room) word.setTextSize(size * room / need);
                 c.drawText(names[i], x, middle + 18 * unit, word);
                 word.setTextSize(size);
             }
+        }
+    }
+
+    /** A dark rim along the top and bottom of the lens, like the edge of a thick glass bead. */
+    private final class Rim extends View {
+        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shine = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Rim(Context c) {
+            super(c);
+            edge.setStyle(Paint.Style.STROKE);
+            shine.setStyle(Paint.Style.STROKE);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float k = Math.max(0, Math.min(1, lifted));
+            if (!real || k < 0.02f || pill.width() <= 0) return;
+            float r = pill.height() / 2;
+            RectF box = new RectF(pill);
+            edge.setStrokeWidth(3 * unit);
+            edge.setShader(new LinearGradient(0, box.top, 0, box.bottom,
+                    new int[]{0x99000000, 0x00000000, 0x00000000, 0x99000000}, new float[]{0, 0.32f, 0.68f, 1}, Shader.TileMode.CLAMP));
+            edge.setAlpha(Math.round(255 * Math.min(1, k * 1.6f)));
+            box.inset(1.5f * unit, 1.5f * unit);
+            c.drawRoundRect(box, r, r, edge);
+            shine.setStrokeWidth(unit);
+            shine.setShader(new LinearGradient(box.left, 0, box.right, 0,
+                    new int[]{0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x66FFFFFF}, new float[]{0, 0.2f, 0.8f, 1}, Shader.TileMode.CLAMP));
+            shine.setAlpha(Math.round(255 * Math.min(1, k * 1.6f)));
+            box.inset(2.2f * unit, 2.2f * unit);
+            c.drawRoundRect(box, Math.max(1, r - 3.7f * unit), Math.max(1, r - 3.7f * unit), shine);
         }
     }
 }

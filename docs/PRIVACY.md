@@ -9,9 +9,8 @@ Your history, bookmarks, reading list, open tabs and their previews, downloads, 
 WHAT LEAVES YOUR PHONE
 1. The websites you visit. Like any browser, Lehar connects to the sites you open. Those sites can see your IP address and can use cookies and similar tools. Their own privacy policies apply.
 2. Search suggestions. While you type in the address bar, the text is sent to the search engine you chose (Google, DuckDuckGo, Bing or Brave) to get suggestions. This is not done in private tabs. You can turn it off in Settings under Search Suggestions.
-3. Discover news. The start page loads news lists from NDTV and Gadgets 360 and the pictures in those stories. Their servers can see your IP address. You can turn it off in Settings under News on Start Page.
-4. Translate. If you choose Translate to English, the page address is sent to Google Translate.
-5. Site icons. Lehar downloads a site's icon from that site when you visit it.
+3. Translate. If you choose Translate to English, the page address is sent to Google Translate.
+4. Site icons. Lehar downloads a site's icon from that site when you visit it.
 
 Lehar never sends crash reports by itself. If the app closes unexpectedly, it keeps a short report (your phone model, Android version and an error trace) on your phone. You decide whether to share it.
 

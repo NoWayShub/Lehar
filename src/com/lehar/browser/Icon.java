@@ -13,6 +13,7 @@ final class Icon extends View {
     static final int SHARE = 8, STAR = 9, PRIVATE = 10, BOOK = 11, SAVE = 12, GEAR = 13, INFO = 14, TOOLS = 15,
             NEXT = 16, REOPEN = 17, TRASH = 18, LIST = 19, SEARCH = 20, FILL = 21;
     static final int CLOCK = 22, FLAME = 23, PIN = 24, CHIP = 25, BALL = 26, TROPHY = 27, MOON = 28;
+    static final int GLASSES = 29, DOTS = 30, CHECK = 31, DESKTOP = 32, SHIELD = 33, HIDEBAR = 34, ZOOM = 35;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -117,6 +118,27 @@ final class Icon extends View {
             case MOON:
                 q.moveTo(14, 3.5f); q.cubicTo(8, 3, 3.5f, 7, 3.5f, 12); q.cubicTo(3.5f, 17, 7.5f, 20.5f, 12, 20.5f);
                 q.cubicTo(16, 20.5f, 19, 18, 20.5f, 14.5f); q.cubicTo(14, 16.5f, 9, 9.5f, 14, 3.5f); break;
+            case GLASSES:
+                c.drawCircle(6.5f, 14.5f, 4, p); c.drawCircle(17.5f, 14.5f, 4, p);
+                q.moveTo(10.3f, 13.6f); q.quadTo(12, 11.8f, 13.7f, 13.6f);
+                q.moveTo(3, 14); q.lineTo(4.5f, 7); q.moveTo(21, 14); q.lineTo(19.5f, 7); break;
+            case DOTS:
+                p.setStyle(Paint.Style.FILL);
+                c.drawCircle(5.5f, 12, 1.9f, p); c.drawCircle(12, 12, 1.9f, p); c.drawCircle(18.5f, 12, 1.9f, p);
+                p.setStyle(Paint.Style.STROKE); break;
+            case CHECK: q.moveTo(5, 12.5f); q.lineTo(10, 17.5f); q.lineTo(19, 7); break;
+            case DESKTOP:
+                c.drawRoundRect(new RectF(3, 4, 21, 16), 2, 2, p);
+                q.moveTo(9, 20); q.lineTo(15, 20); q.moveTo(12, 16); q.lineTo(12, 20); break;
+            case SHIELD:
+                q.moveTo(12, 3); q.lineTo(19.5f, 6); q.lineTo(19.5f, 12); q.cubicTo(19.5f, 16.5f, 16, 19.5f, 12, 21);
+                q.cubicTo(8, 19.5f, 4.5f, 16.5f, 4.5f, 12); q.lineTo(4.5f, 6); q.close(); break;
+            case HIDEBAR:
+                c.drawRoundRect(new RectF(3, 4, 21, 20), 3, 3, p);
+                q.moveTo(3, 15); q.lineTo(21, 15); break;
+            case ZOOM:
+                c.drawCircle(10.5f, 10.5f, 6.5f, p);
+                q.moveTo(15.5f, 15.5f); q.lineTo(20, 20); q.moveTo(8, 10.5f); q.lineTo(13, 10.5f); q.moveTo(10.5f, 8); q.lineTo(10.5f, 13); break;
             case LIST:
                 for (int y = 6; y <= 18; y += 6) { q.moveTo(8, y); q.lineTo(20, y); q.moveTo(4, y); q.lineTo(4.1f, y); }
                 break;

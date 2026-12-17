@@ -145,7 +145,6 @@ final class SettingsScreen {
 
         g = section(body, "Privacy");
         toggle(g, "Search Suggestions", "suggest", true);
-        toggle(g, "News on Start Page", "news", true);
         option(g, "Dark Websites", app.darkWeb(), new Action() { public void run() { app.setDarkWeb(!app.darkWeb()); } });
         toggle(g, "Ask Before Sites Open Tabs", "askPopups", true);
         value(g, "Block More Ads", "", new Action() { public void run() { app.adTips(); } });

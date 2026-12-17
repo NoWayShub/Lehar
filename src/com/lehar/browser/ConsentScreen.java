@@ -116,8 +116,7 @@ final class ConsentScreen {
         TextView body = app.label("Your browsing stays on your phone. Lehar has no account, no ads and no analytics.\n\n"
                 + "A few things do leave your phone:\n"
                 + "\u2022 The sites you visit see your IP address, as in any browser.\n"
-                + "\u2022 What you type in the address bar goes to your search engine for suggestions. You can turn this off.\n"
-                + "\u2022 The Discover news on the start page loads from NDTV and Gadgets 360. You can turn this off.", 15, app.sub);
+                + "\u2022 What you type in the address bar goes to your search engine for suggestions. You can turn this off.", 15, app.sub);
         body.setLineSpacing(0, 1.15f);
         col.addView(body);
         TextView link = app.label("Read the full Privacy Policy", 15, app.accent);
