@@ -162,6 +162,7 @@ final class Glass extends FrameLayout {
     float band = 26, bend = 24; // bending rim, in dp
     float split = 1;            // colour fringe strength
     boolean prism;              // coloured light in the rim
+    float rimK = 1;             // strength of the lit rim, 0..1
     private int effectW, effectH;
 
     private final ViewTreeObserver.OnPreDrawListener watch = new ViewTreeObserver.OnPreDrawListener() {
@@ -210,6 +211,15 @@ final class Glass extends FrameLayout {
     }
 
     void color(int argb) { tint = argb; invalidate(); }
+
+    /** The look of a frosted bar: strong blur, a calm rim and hardly any bending. */
+    void frost() {
+        soft = 12; bend = 8; band = 14; split = 0.3f; rimK = 0.45f;
+        effect = null;
+        invalidate();
+    }
+
+    private static int fade(int c, float k) { return ((int) ((c >>> 24) * k) << 24) | (c & 0xFFFFFF); }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -276,7 +286,7 @@ final class Glass extends FrameLayout {
                 postInvalidateOnAnimation();
             }
         }
-        int hi = dark ? 0x70FFFFFF : 0xE0FFFFFF, lo = dark ? 0x14FFFFFF : 0x22000000;
+        int hi = fade(dark ? 0x70FFFFFF : 0xE0FFFFFF, rimK), lo = fade(dark ? 0x14FFFFFF : 0x22000000, rimK);
         rim.setShader(new LinearGradient(0, 0, w * 0.35f, h, new int[]{hi, lo, hi}, null, Shader.TileMode.CLAMP));
         rect.inset(density / 2, density / 2);
         canvas.drawRoundRect(rect, r, r, rim);

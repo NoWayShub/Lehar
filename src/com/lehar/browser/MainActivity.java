@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
         });
         row.addView(backGlass, size(52, 52));
 
-        pill = new Glass(this, content, 26, dark);
+        pill = barGlass(new Glass(this, content, 26, dark));
         LinearLayout inner = new LinearLayout(this);
         inner.setGravity(Gravity.CENTER_VERTICAL);
         pageIcon = new Icon(this, Icon.PAGE, text);
@@ -407,7 +407,7 @@ public class MainActivity extends Activity {
         row.addView(cancelGlass, size(52, 52));
         dock.addView(row, new FrameLayout.LayoutParams(-1, -2));
 
-        miniGlass = new Glass(this, content, 17, dark);
+        miniGlass = barGlass(new Glass(this, content, 17, dark));
         mini = label("", 12, text);
         mini.setGravity(Gravity.CENTER);
         mini.setPadding(dp(18), 0, dp(18), 0);
@@ -527,9 +527,20 @@ public class MainActivity extends Activity {
 
     final Runnable settled = new Runnable() { public void run() { busy(false); } };
 
+    /** Fill of the toolbar glass: a grey veil, so the bars read as frosted panes like Safari's. */
+    int barColor() {
+        int a = frosted ? 0xB0 : 0x88;
+        return dark ? (a << 24) | 0x6E6E73 : (a << 24) | 0xE5E5EA;
+    }
+
+    Glass barGlass(Glass g) {
+        g.frost();
+        g.color(barColor());
+        return g;
+    }
+
     void applyTint() {
-        float o = frosted ? 0.55f : 0.1f;
-        for (Glass g : new Glass[]{pill, backGlass, tabsGlass, cancelGlass, miniGlass, findGlass}) g.tint(o);
+        for (Glass g : new Glass[]{pill, backGlass, tabsGlass, cancelGlass, miniGlass, findGlass}) g.color(barColor());
         refresh();
     }
 
@@ -566,7 +577,7 @@ public class MainActivity extends Activity {
         findBar = new LinearLayout(this);
         findBar.setGravity(Gravity.CENTER_VERTICAL);
         findBar.setPadding(dp(16), 0, dp(8), 0);
-        findGlass = new Glass(this, content, 26, dark);
+        findGlass = barGlass(new Glass(this, content, 26, dark));
         findGlass.setVisibility(View.GONE);
         findInput = new EditText(this);
         findInput.setHint("Find on page");
@@ -1766,9 +1777,9 @@ public class MainActivity extends Activity {
         row.setPadding(dp(18), 0, dp(14), 0);
         row.addView(new Icon(this, icon, text), size(30, 30));
         TextView t = label(name, 17, text);
-        t.setSingleLine(true);
+        t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setPadding(dp(14), 0, 0, 0);
+        t.setPadding(dp(14), dp(10), 0, dp(10));
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         row.setMinimumHeight(dp(50));
         if (!enabled) row.setAlpha(0.35f);
@@ -1815,13 +1826,14 @@ public class MainActivity extends Activity {
         int width = Math.min(Math.round(screenW * 0.66f), dp(320));
         box.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int height = Math.min(box.getMeasuredHeight(), Math.round(screenH * 0.7f));
-        final FrameLayout panel = new FrameLayout(this);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(dark ? 0xFF3A3A3C : 0xFFFFFFFF);
-        shape.setCornerRadius(dp(26));
-        panel.setBackground(shape);
-        panel.setClipToOutline(true);
-        panel.setElevation(dp(14));
+        Glass.Backdrop behind = content;
+        for (FrameLayout s : new FrameLayout[]{overview, shelf, library, prefs})
+            if (s.getVisibility() == View.VISIBLE) behind = (Glass.Backdrop) s.getChildAt(0);
+        final Glass panel = new Glass(this, behind, 32, dark);
+        panel.frost();
+        panel.soft = 20;
+        panel.color(dark ? 0xB83A3A3C : 0xC8F2F2F7);
+        panel.setElevation(dp(12));
         panel.setClickable(true);
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
@@ -2186,10 +2198,9 @@ public class MainActivity extends Activity {
         progress.setProgress(cur.progress);
         progress.setVisibility(cur.loading ? View.VISIBLE : View.INVISIBLE);
         mini.setText(onStart ? "" : cur.url.startsWith("file:") ? "Offline page" : Url.host(cur.url));
-        float tint = frosted ? 0.55f : 0.1f;
-        for (Glass g : new Glass[]{backGlass, tabsGlass, cancelGlass, miniGlass}) g.tint(tint);
-        if (cur.priv) pill.color(dark ? 0x883A2D5C : 0x88C9B6FF);
-        else pill.tint(tint);
+        for (Glass g : new Glass[]{backGlass, tabsGlass, cancelGlass, miniGlass}) g.color(barColor());
+        if (cur.priv) pill.color(dark ? 0xB03A2D5C : 0xB0C9B6FF);
+        else pill.color(barColor());
     }
 
     static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -2906,7 +2917,7 @@ public class MainActivity extends Activity {
         return t;
     }
     Glass circle(Glass.Backdrop source, int type, String name, Action a) {
-        Glass g = new Glass(this, source, 26, dark);
+        Glass g = barGlass(new Glass(this, source, 26, dark));
         g.addView(new Icon(this, type, text), fill());
         g.setContentDescription(name);
         click(g, a);
