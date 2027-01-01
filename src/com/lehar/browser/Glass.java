@@ -215,7 +215,7 @@ final class Glass extends FrameLayout {
 
     /** The look of a frosted bar: strong blur, a calm rim and hardly any bending. */
     void frost() {
-        soft = 12; bend = 12; band = 16; split = 0.5f; rimK = 0.8f;
+        soft = 12; bend = 12; band = 16; split = 0.5f; rimK = 0.2f;
         effect = null;
         invalidate();
     }

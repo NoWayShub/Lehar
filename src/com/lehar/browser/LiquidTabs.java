@@ -341,7 +341,7 @@ final class LiquidTabs extends FrameLayout {
             fill.setColor(night ? 0xB32C2C2E : 0xE6FFFFFF);
             c.drawRoundRect(track, round, round, fill);
             line.setShader(new LinearGradient(track.left, track.top, track.left + track.width() * 0.35f, track.bottom,
-                    night ? new int[]{0x70FFFFFF, 0x14FFFFFF, 0x70FFFFFF} : new int[]{0x30000000, 0x0C000000, 0x30000000}, null, Shader.TileMode.CLAMP));
+                    night ? new int[]{0x2EFFFFFF, 0x0AFFFFFF, 0x2EFFFFFF} : new int[]{0x16000000, 0x06000000, 0x16000000}, null, Shader.TileMode.CLAMP));
             c.drawRoundRect(track, round, round, line);
             line.setShader(null);
 

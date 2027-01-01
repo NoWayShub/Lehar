@@ -295,7 +295,7 @@ public class MainActivity extends Activity {
         dock.setClipChildren(false);
         row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(12), dp(8), dp(12), dp(10));
+        row.setPadding(dp(26), dp(8), dp(26), dp(10));
         row.setClipChildren(false);
         row.setClipToPadding(false);
         LayoutTransition morph = new LayoutTransition();
@@ -307,15 +307,18 @@ public class MainActivity extends Activity {
         backGlass.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) { tabHistory(); return true; }
         });
-        row.addView(backGlass, size(52, 52));
+        row.addView(backGlass, size(44, 44));
 
         pill = barGlass(new Glass(this, content, 26, dark));
         LinearLayout inner = new LinearLayout(this);
         inner.setGravity(Gravity.CENTER_VERTICAL);
         pageIcon = new Icon(this, Icon.PAGE, text);
         pageIcon.setContentDescription("Page menu");
-        click(pageIcon, new Action() { public void run() { showMenu(); } });
-        inner.addView(pageIcon, size(46, 52));
+        click(pageIcon, new Action() { public void run() {
+            if (cur.url == null) { address.requestFocus(); keyboard(address, true); }
+            else showMenu();
+        } });
+        inner.addView(pageIcon, size(42, 44));
         address = new EditText(this);
         address.setBackground(null);
         address.setSingleLine(true);
@@ -323,7 +326,7 @@ public class MainActivity extends Activity {
         address.setTextSize(15);
         address.setTextColor(text);
         address.setHintTextColor(sub);
-        address.setHint("Search or type URL");
+        address.setHint("Search or enter website");
         address.setSelectAllOnFocus(true);
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         address.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -379,6 +382,7 @@ public class MainActivity extends Activity {
         reload.setContentDescription("Reload");
         click(reload, new Action() { public void run() {
             if (editing) address.setText("");
+            else if (cur.url == null) voiceSearch();
             else if (cur.web != null && cur.url != null) {
                 if (cur.loading) cur.web.stopLoading();
                 else {
@@ -388,7 +392,7 @@ public class MainActivity extends Activity {
                 }
             }
         } });
-        inner.addView(reload, size(46, 52));
+        inner.addView(reload, size(42, 44));
         pill.addView(inner, fill());
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
@@ -396,15 +400,15 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(-1, dp(3), Gravity.BOTTOM);
         gp.setMargins(dp(22), 0, dp(22), 0);
         pill.addView(progress, gp);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(52), 1);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(44), 1);
         pp.setMargins(dp(8), 0, dp(8), 0);
         row.addView(pill, pp);
 
         tabsGlass = circle(content, Icon.TABS, "Tabs", new Action() { public void run() { showOverview(); } });
-        row.addView(tabsGlass, size(52, 52));
+        row.addView(tabsGlass, size(44, 44));
         cancelGlass = circle(content, Icon.STOP, "Cancel", new Action() { public void run() { stopEditing(); } });
         cancelGlass.setVisibility(View.GONE);
-        row.addView(cancelGlass, size(52, 52));
+        row.addView(cancelGlass, size(44, 44));
         dock.addView(row, new FrameLayout.LayoutParams(-1, -2));
 
         miniGlass = barGlass(new Glass(this, content, 17, dark));
@@ -1144,7 +1148,27 @@ public class MainActivity extends Activity {
         sheet((again ? "You already downloaded this file.\n" : "") + name + "\nFrom " + Url.host(url) + kind, n, a);
     }
 
+    static final int VOICE = 4711;
+
+    /** Speech to text through the phone's own recogniser; the words come back as a search. */
+    void voiceSearch() {
+        Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        try {
+            startActivityForResult(i, VOICE);
+        } catch (ActivityNotFoundException e) {
+            toast("Voice search is not available on this phone");
+        }
+    }
+
     @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == VOICE) {
+            if (res == RESULT_OK && data != null) {
+                ArrayList<String> said = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (said != null && !said.isEmpty()) load(Url.fromInput(said.get(0), SEARCH[store.cfg.getInt("engine", 0)]));
+            }
+            return;
+        }
         if ((req == EXPORT || req == IMPORT) && res == RESULT_OK && data != null && data.getData() != null) {
             bookmarkFile(req, data.getData());
             return;
@@ -1448,7 +1472,7 @@ public class MainActivity extends Activity {
         foot.setPadding(dp(14), dp(4), dp(14), dp(8));
         foot.addView(circle(back, Icon.PLUS, "New tab", new Action() { public void run() {
             hideOverview(); newTab(null, false);
-        } }), size(52, 52));
+        } }), size(44, 44));
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, LiquidTabs.slim(getResources().getDisplayMetrics().density), 1);
         pp.setMargins(dp(8), 0, dp(8), 0);
         foot.setClipToPadding(false);
@@ -1469,7 +1493,7 @@ public class MainActivity extends Activity {
         tick.setElevation(dp(2));
         tick.setContentDescription("Done");
         click(tick, new Action() { public void run() { dismissOverview(); } });
-        foot.addView(tick, size(52, 52));
+        foot.addView(tick, size(44, 44));
         overview.addView(foot, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         screenBg = bg;
     }
@@ -1632,7 +1656,7 @@ public class MainActivity extends Activity {
         LinearLayout page = column();
         page.setPadding(dp(20), dp(56), dp(20), dp(110));
 
-        TextView heading = label("Favourites", 26, text);
+        TextView heading = label("Favourites", 22, text);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
         heading.setPadding(dp(2), 0, 0, dp(14));
         page.addView(heading);
@@ -1709,7 +1733,7 @@ public class MainActivity extends Activity {
             image.setClipToOutline(true);
             box.addView(image, size(tileDp, tileDp));
         }
-        TextView name = label(it.title, 13, text);
+        TextView name = label(it.title, 14, text);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setGravity(Gravity.CENTER);
@@ -2212,8 +2236,12 @@ public class MainActivity extends Activity {
         if (!editing) address.setText(onStart ? "" : cur.url.startsWith("file:") ? "Offline page" : Url.host(cur.url));
         boolean secureWarn = !onStart && cur.url.startsWith("http://");
         address.setTextColor(secureWarn ? 0xFFFF3B30 : text);
-        reload.set(editing ? Icon.STOP : cur.loading ? Icon.STOP : Icon.RELOAD);
-        reload.setAlpha(onStart && !editing ? 0.3f : 1f);
+        boolean home = onStart && !editing;
+        pageIcon.set(home ? Icon.SEARCH : Icon.PAGE);
+        pageIcon.setContentDescription(home ? "Search" : "Page menu");
+        reload.set(editing ? Icon.STOP : home ? Icon.MIC : cur.loading ? Icon.STOP : Icon.RELOAD);
+        reload.setContentDescription(home ? "Voice search" : "Reload");
+        reload.setAlpha(1f);
         backGlass.getChildAt(0).setAlpha(onStart && cur.opener == null ? 0.3f : 1f);
         progress.setProgress(cur.progress);
         progress.setVisibility(cur.loading ? View.VISIBLE : View.INVISIBLE);
@@ -2920,7 +2948,6 @@ public class MainActivity extends Activity {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
         g.setCornerRadius(dp(radius));
-        g.setStroke(1, dark ? 0x33FFFFFF : 0x14000000);
         return g;
     }
     TextView label(String s, int sp, int color) {

@@ -2,6 +2,7 @@
 
 Every APK is in the [`apk`](../apk) folder. Sources for versions before 1.20 were not kept separately; the code here is v1.20.
 
+- **v1.25** — Toolbar is smaller and inset like Safari's (44 dp buttons), outlines removed so panes look clean, start page search bar with magnifier and a working microphone (voice search through the phone's own speech service), smaller Favourites heading.
 - **v1.24** — One frosted liquid glass look across the app (bars, buttons, menus, sheets, hints). The tab selector is rebuilt like iOS 26: press to lift into a glass lens, drag with rubber-band and stretch, spring to the nearest tab. The tab switcher shows "Private | N Tabs", every Library page has a search field, and the start page shows your Reading List.
 - **v1.23** — Toolbar, circles and the page menu are now frosted grey glass (strong blur, calm rim) instead of thin outlines, so they look like Safari's bars. Long menu names wrap instead of being cut off.
 - **v1.22** — Safari-style redesign: grey (not pure black) palette, large Favourites grid, four-icon Library bar with grouped lists, floating page menu, new tab overview, and a larger glass lens with a dark rim on the selector. The daily news feed is removed.

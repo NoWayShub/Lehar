@@ -13,7 +13,7 @@ final class Icon extends View {
     static final int SHARE = 8, STAR = 9, PRIVATE = 10, BOOK = 11, SAVE = 12, GEAR = 13, INFO = 14, TOOLS = 15,
             NEXT = 16, REOPEN = 17, TRASH = 18, LIST = 19, SEARCH = 20, FILL = 21;
     static final int CLOCK = 22, FLAME = 23, PIN = 24, CHIP = 25, BALL = 26, TROPHY = 27, MOON = 28;
-    static final int GLASSES = 29, DOTS = 30, CHECK = 31, DESKTOP = 32, SHIELD = 33, HIDEBAR = 34, ZOOM = 35;
+    static final int GLASSES = 29, DOTS = 30, CHECK = 31, DESKTOP = 32, SHIELD = 33, HIDEBAR = 34, ZOOM = 35, MIC = 36;
     private int type;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -139,6 +139,10 @@ final class Icon extends View {
             case ZOOM:
                 c.drawCircle(10.5f, 10.5f, 6.5f, p);
                 q.moveTo(15.5f, 15.5f); q.lineTo(20, 20); q.moveTo(8, 10.5f); q.lineTo(13, 10.5f); q.moveTo(10.5f, 8); q.lineTo(10.5f, 13); break;
+            case MIC:
+                c.drawRoundRect(new RectF(9, 3, 15, 14), 3, 3, p);
+                q.moveTo(6, 11); q.cubicTo(6, 15.5f, 9, 17.5f, 12, 17.5f); q.cubicTo(15, 17.5f, 18, 15.5f, 18, 11);
+                q.moveTo(12, 17.5f); q.lineTo(12, 21); q.moveTo(9, 21); q.lineTo(15, 21); break;
             case LIST:
                 for (int y = 6; y <= 18; y += 6) { q.moveTo(8, y); q.lineTo(20, y); q.moveTo(4, y); q.lineTo(4.1f, y); }
                 break;
