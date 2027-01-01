@@ -99,8 +99,8 @@ final class LibraryScreen {
         head.addView(dots, app.size(44, 44));
         body.addView(head);
 
-        if (app.libSection == 3) {
-            final EditText search = app.field(app.libQuery, "Search History");
+        if (app.libSection >= 2) {
+            final EditText search = app.field(app.libQuery, "Search " + TITLES[app.libSection]);
             search.setBackground(app.round(libCard(), 12));
             search.setPadding(app.dp(14), 0, app.dp(14), 0);
             search.addTextChangedListener(new android.text.TextWatcher() {
@@ -164,7 +164,7 @@ final class LibraryScreen {
 
     void fillLibrary(LinearLayout rows) {
         rows.removeAllViews();
-        String q = app.libSection == 3 ? app.libQuery.trim().toLowerCase() : "";
+        String q = app.libSection >= 2 ? app.libQuery.trim().toLowerCase() : "";
         int shown = 0;
         final String key = keyFor(app.libSection);
         LinearLayout group = null;

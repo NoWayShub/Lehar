@@ -463,7 +463,7 @@ public class MainActivity extends Activity {
         root.addView(miniGlass, mp);
         watchKeyboard();
         hints = new Glass(this, content, 30, dark);
-        hints.tint(0.65f);
+        hints.color(sheetColor());
         hints.setClickable(true);
         hints.setVisibility(View.GONE);
         hintList = column();
@@ -532,6 +532,9 @@ public class MainActivity extends Activity {
         int a = frosted ? 0xB0 : 0x88;
         return dark ? (a << 24) | 0x6E6E73 : (a << 24) | 0xE5E5EA;
     }
+
+    /** Fill of sheets, menus and other panes that hold text: a little stronger than the bars. */
+    int sheetColor() { return dark ? 0xCC3A3A3C : 0xCCF2F2F7; }
 
     Glass barGlass(Glass g) {
         g.frost();
@@ -1407,7 +1410,7 @@ public class MainActivity extends Activity {
     }
 
     LinearLayout cards;
-    TextView tabCount;
+    LiquidTabs tabsSwitch;
 
     void fillCards() {
         LinearLayout grid = cards;
@@ -1423,13 +1426,13 @@ public class MainActivity extends Activity {
             line.addView(tabCard(tabs.get(i)), lp);
         }
         if (tabs.size() % 2 == 1) line.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        if (tabCount != null) tabCount.setText(tabs.size() + (tabs.size() == 1 ? " Tab" : " Tabs"));
+        if (tabsSwitch != null) tabsSwitch.setName(1, tabs.size() + (tabs.size() == 1 ? " Tab" : " Tabs"));
     }
 
     void drawOverview() {
         cards = column();
         cards.setPadding(dp(10), dp(66), dp(10), dp(110));
-        tabCount = null;
+        tabsSwitch = null;
         fillCards();
         screenBg = dark ? 0xFF262833 : 0xFFE9EAF0;
         Glass.Backdrop back = fillScreen(overview, cards);
@@ -1446,17 +1449,18 @@ public class MainActivity extends Activity {
         foot.addView(circle(back, Icon.PLUS, "New tab", new Action() { public void run() {
             hideOverview(); newTab(null, false);
         } }), size(52, 52));
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, LiquidTabs.height(getResources().getDisplayMetrics().density), 1);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, LiquidTabs.slim(getResources().getDisplayMetrics().density), 1);
         pp.setMargins(dp(8), 0, dp(8), 0);
         foot.setClipToPadding(false);
-        foot.addView(new LiquidTabs(this, new String[]{"Private", "Tabs"}, new int[]{Icon.PRIVATE, Icon.TABS},
-                privateMode() ? 0 : 1, content.on, dark, screenBg, new LiquidTabs.Picked() {
+        tabsSwitch = new LiquidTabs(this, new String[]{"Private", tabs.size() + (tabs.size() == 1 ? " Tab" : " Tabs")}, null,
+                privateMode() ? 0 : 1, content.on, dark, screenBg, true, new LiquidTabs.Picked() {
             public void at(int n) {
                 if (overview.getVisibility() != View.VISIBLE) return;
                 if (n == 0 && !privateMode()) { hideOverview(); openPrivate(null); }
                 else if (n == 1 && privateMode()) { hideOverview(); exitPrivate(); }
             }
-        }), pp);
+        });
+        foot.addView(tabsSwitch, pp);
         Icon tick = new Icon(this, Icon.CHECK, Color.WHITE);
         GradientDrawable blue = new GradientDrawable();
         blue.setShape(GradientDrawable.OVAL);
@@ -1524,7 +1528,7 @@ public class MainActivity extends Activity {
 
     TextView header(FrameLayout screen, Glass.Backdrop back, String title) {
         Glass g = new Glass(this, back, 24, dark);
-        g.tint(0.3f);
+        g.color(barColor());
         TextView t = label(title, 17, text);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
@@ -1538,7 +1542,7 @@ public class MainActivity extends Activity {
 
     Glass glassButton(Glass.Backdrop back, String name, Action a) {
         Glass g = new Glass(this, back, 26, dark);
-        g.tint(0.2f);
+        g.color(barColor());
         TextView t = label(name, 15, accent);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1661,6 +1665,22 @@ public class MainActivity extends Activity {
             }
             for (int i = total % cols; i > 0 && i < cols; i++)
                 line.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        }
+        // the reading list, like Safari's start page
+        List<Store.Item> later = cur.priv || privateMode() ? new ArrayList<Store.Item>() : store.list(Store.READ);
+        if (!later.isEmpty()) {
+            TextView rh = label("Reading List", 22, text);
+            rh.setTypeface(Typeface.DEFAULT_BOLD);
+            rh.setPadding(dp(2), dp(30), 0, dp(10));
+            page.addView(rh);
+            LinearLayout g = column();
+            g.setBackground(round(card, 16));
+            g.setClipToOutline(true);
+            for (int i = 0; i < Math.min(3, later.size()); i++) {
+                final Store.Item it = later.get(i);
+                libraryScreen.libraryRow(g, it, new Action() { public void run() { load(it.url); } }, null);
+            }
+            page.addView(g, new LinearLayout.LayoutParams(-1, -2));
         }
         start.addView(page);
     }
@@ -1832,7 +1852,7 @@ public class MainActivity extends Activity {
         final Glass panel = new Glass(this, behind, 32, dark);
         panel.frost();
         panel.soft = 20;
-        panel.color(dark ? 0xB83A3A3C : 0xC8F2F2F7);
+        panel.color(sheetColor());
         panel.setElevation(dp(12));
         panel.setClickable(true);
         ScrollView sv = new ScrollView(this);
@@ -2037,7 +2057,7 @@ public class MainActivity extends Activity {
         for (FrameLayout s : new FrameLayout[]{overview, shelf, library, prefs})
             if (s.getVisibility() == View.VISIBLE) behind = (Glass.Backdrop) s.getChildAt(0);
         final Glass panel = new Glass(this, behind, 30, dark);
-        panel.tint(0.65f);
+        panel.color(sheetColor());
         panel.setClickable(true);
         ScrollView sv = new DragScroll(panel, scrim);
         sv.addView(box);
@@ -2942,7 +2962,7 @@ public class MainActivity extends Activity {
         root.removeCallbacks(hideToast);
         removeToast();
         toastPane = new Glass(this, content, 22, dark);
-        toastPane.tint(0.65f);
+        toastPane.color(sheetColor());
         TextView t = label(s, 14, text);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(18), dp(12), dp(18), dp(12));

@@ -2,6 +2,7 @@
 
 Every APK is in the [`apk`](../apk) folder. Sources for versions before 1.20 were not kept separately; the code here is v1.20.
 
+- **v1.24** — One frosted liquid glass look across the app (bars, buttons, menus, sheets, hints). The tab selector is rebuilt like iOS 26: press to lift into a glass lens, drag with rubber-band and stretch, spring to the nearest tab. The tab switcher shows "Private | N Tabs", every Library page has a search field, and the start page shows your Reading List.
 - **v1.23** — Toolbar, circles and the page menu are now frosted grey glass (strong blur, calm rim) instead of thin outlines, so they look like Safari's bars. Long menu names wrap instead of being cut off.
 - **v1.22** — Safari-style redesign: grey (not pure black) palette, large Favourites grid, four-icon Library bar with grouped lists, floating page menu, new tab overview, and a larger glass lens with a dark rim on the selector. The daily news feed is removed.
 - **v1.21** — Built-in ad blocker removed. Asks before a site opens another tab or redirects you; Block More Ads tips; privacy policy screen on first run; crash reports can be shared from Settings; targets Android 16 (API 36); code split into smaller files.

@@ -199,7 +199,8 @@ final class Glass extends FrameLayout {
         });
         setClipToOutline(true);
         setElevation(4 * density);
-        tint(0.1f);
+        frost();
+        color(dark ? 0x806E6E73 : 0x88E5E5EA);   // every pane starts as the same frosted grey
     }
 
     private float radius(int h) { return Math.min(radiusDp * density, h / 2f); }
@@ -214,7 +215,7 @@ final class Glass extends FrameLayout {
 
     /** The look of a frosted bar: strong blur, a calm rim and hardly any bending. */
     void frost() {
-        soft = 12; bend = 8; band = 14; split = 0.3f; rimK = 0.45f;
+        soft = 12; bend = 12; band = 16; split = 0.5f; rimK = 0.8f;
         effect = null;
         invalidate();
     }
