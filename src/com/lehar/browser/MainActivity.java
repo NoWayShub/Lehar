@@ -507,9 +507,19 @@ public class MainActivity extends Activity {
                     r = in.getSystemWindowInsetRight(); b = in.getSystemWindowInsetBottom();
                 }
                 v.setPadding(l, t, r, b);
+                // The page runs on under the navigation bar area, like Safari's page runs under its toolbar.
+                int under = Math.max(0, in.getStableInsetBottom());
+                boolean keyboard = Build.VERSION.SDK_INT >= 30
+                        ? in.isVisible(android.view.WindowInsets.Type.ime()) : b > under;
+                FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) content.getLayoutParams();
+                int want = keyboard ? 0 : -Math.min(b, under);
+                if (cp.bottomMargin != want) { cp.bottomMargin = want; content.setLayoutParams(cp); }
                 return Build.VERSION.SDK_INT >= 30 ? android.view.WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
             }
         });
+        root.setClipToPadding(false);
+        root.setClipChildren(false);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         root.requestApplyInsets();
         systemBars();
         highRefreshRate();
@@ -538,7 +548,7 @@ public class MainActivity extends Activity {
     /** Fill of the toolbar glass: a grey veil, so the bars read as frosted panes like Safari's. */
     int barColor() {
         if (solid) return dark ? 0xFF48484A : 0xFFE5E5EA;
-        int a = frosted ? 0xB0 : 0x88;
+        int a = frosted ? 0x90 : 0x70;
         return dark ? (a << 24) | 0x6E6E73 : (a << 24) | 0xE5E5EA;
     }
 
@@ -584,8 +594,12 @@ public class MainActivity extends Activity {
     void systemBars() {
         // 0x10 = SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR (API 27, not in the build SDK)
         getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
-        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
+        int layout = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        getWindow().getDecorView().setSystemUiVisibility(layout
+                | (dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10));
     }
 
     void buildFindBar() {

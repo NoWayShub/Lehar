@@ -28,3 +28,4 @@ Every APK is in the [`apk`](../apk) folder. Sources for versions before 1.20 wer
 - **v1.2** — Fixes a WebView crash on some sites: glass now works from a snapshot of the page.
 - **v1.1** — Liquid glass surface effect and iOS-style spring animations.
 - **1.26** — Apple design rules: clearer secondary text, sheet grabber, Reduce Transparency setting, Reduce Motion support
+- **1.27** — page runs under the navigation bar area like Safari, transparent navigation bar, lighter bar glass
