@@ -29,8 +29,8 @@ final class LiquidTabs extends FrameLayout {
     interface Picked { void at(int index); }
 
     // spring of the selector's position (cells) and of its lift (0..1)
-    private static final float K = 380, C = 2 * 0.72f * (float) Math.sqrt(K);
-    private static final float PK = 720, PC = 2 * 0.82f * (float) Math.sqrt(PK);
+    // Springs. With Reduce Motion (animations off in system settings) they are stiff and fully damped, so the selector just snaps.
+    private final float K, C, PK, PC;
 
     private final boolean night, bright, iconOnly, textOnly;
     private final int outside, inside;      // colour of icons and names outside / inside the selector
@@ -71,6 +71,12 @@ final class LiquidTabs extends FrameLayout {
         pos = selected;
         unit = c.getResources().getDisplayMetrics().density;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
+        boolean calm = android.provider.Settings.Global.getFloat(c.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        K = calm ? 6000 : 380;
+        C = 2 * (calm ? 1.2f : 0.72f) * (float) Math.sqrt(K);
+        PK = calm ? 6000 : 720;
+        PC = 2 * (calm ? 1.2f : 0.82f) * (float) Math.sqrt(PK);
         real = glass && Build.VERSION.SDK_INT >= 31;
         boolean none = true;
         for (String n : names) if (n.length() > 0) none = false;

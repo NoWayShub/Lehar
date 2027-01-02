@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
     View sheetView;
     View sheetPane;
     boolean frosted;
+    /** Reduce Transparency: opaque bars and sheets. On by setting, or when the phone's High contrast text is on. */
+    boolean solid;
     ScrollView start;
     LinearLayout row, findBar;
     LinearLayout bar;
@@ -197,7 +199,7 @@ public class MainActivity extends Activity {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(bg));
         field = dark ? 0xFF2C2C2E : 0xFFE5E5EA;
         text = dark ? Color.WHITE : 0xFF111111;
-        sub = 0xFF8E8E93;
+        sub = dark ? 0xFFAEAEB2 : 0xFF6C6C70;   // secondary label: 4.5:1 or better on its surface
         accent = dark ? 0xFF0A84FF : 0xFF007AFF;
         buildUi();
         launchFresh = b == null;
@@ -265,6 +267,8 @@ public class MainActivity extends Activity {
         content.on = glassAllowed();
         content.direct = store.cfg.getBoolean("live", true);
         frosted = store.cfg.getBoolean("frosted", false);
+        boolean highContrast = android.provider.Settings.Secure.getInt(getContentResolver(), "high_text_contrast_enabled", 0) == 1;
+        solid = store.cfg.getBoolean("solid", false) || highContrast;
         content.setFocusableInTouchMode(true);
         webHolder = new FrameLayout(this);
         start = new ScrollView(this);
@@ -533,12 +537,16 @@ public class MainActivity extends Activity {
 
     /** Fill of the toolbar glass: a grey veil, so the bars read as frosted panes like Safari's. */
     int barColor() {
+        if (solid) return dark ? 0xFF48484A : 0xFFE5E5EA;
         int a = frosted ? 0xB0 : 0x88;
         return dark ? (a << 24) | 0x6E6E73 : (a << 24) | 0xE5E5EA;
     }
 
     /** Fill of sheets, menus and other panes that hold text: a little stronger than the bars. */
-    int sheetColor() { return dark ? 0xCC3A3A3C : 0xCCF2F2F7; }
+    int sheetColor() {
+        if (solid) return dark ? 0xFF2C2C2E : 0xFFF2F2F7;
+        return dark ? 0xCC3A3A3C : 0xCCF2F2F7;
+    }
 
     Glass barGlass(Glass g) {
         g.frost();
@@ -2085,7 +2093,16 @@ public class MainActivity extends Activity {
         panel.setClickable(true);
         ScrollView sv = new DragScroll(panel, scrim);
         sv.addView(box);
-        panel.addView(sv, new FrameLayout.LayoutParams(-1, -2));
+        FrameLayout.LayoutParams svp = new FrameLayout.LayoutParams(-1, -2);
+        svp.topMargin = dp(14);
+        panel.addView(sv, svp);
+        View grabber = new View(this);
+        grabber.setBackground(round(dark ? 0x66FFFFFF : 0x4D000000, 3));
+        grabber.setContentDescription("Close sheet");
+        click(grabber, new Action() { public void run() { closeSheet(); } });
+        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(dp(36), dp(5), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        gp.topMargin = dp(5);
+        panel.addView(grabber, gp);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         lp.setMargins(dp(12), dp(40), dp(12), dp(12));
         scrim.addView(panel, lp);

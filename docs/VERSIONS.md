@@ -27,3 +27,4 @@ Every APK is in the [`apk`](../apk) folder. Sources for versions before 1.20 wer
 - **v1.3** — Lighter scrolling and a request for the highest refresh rate (90/120 Hz).
 - **v1.2** — Fixes a WebView crash on some sites: glass now works from a snapshot of the page.
 - **v1.1** — Liquid glass surface effect and iOS-style spring animations.
+- **1.26** — Apple design rules: clearer secondary text, sheet grabber, Reduce Transparency setting, Reduce Motion support

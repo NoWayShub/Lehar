@@ -98,6 +98,10 @@ final class SettingsScreen {
         LinearLayout g = section(body, "General");
         final int theme = c.getInt("theme", 0);
         value(g, "Appearance (whole app)", app.THEMES[theme], new Action() { public void run() { chooseTheme(); } });
+        value(g, "Reduce Transparency", app.solid ? "On" : "Off", new Action() { public void run() {
+            c.edit().putBoolean("solid", !c.getBoolean("solid", false)).commit();
+            app.recreate();
+        } });
         final int engine = c.getInt("engine", 0);
         value(g, "Search Engine", app.ENGINES[engine], new Action() { public void run() {
             List<String> n = new ArrayList<String>();
